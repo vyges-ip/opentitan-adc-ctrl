@@ -14,7 +14,7 @@
     "digital"
   ],
   "created": "2026-04-19T06:11:59Z",
-  "updated": "2026-06-25T04:05:10Z",
+  "updated": "2026-12-06T22:09:23Z",
   "source": {
     "type": "git",
     "url": "https://github.com/lowRISC/opentitan",
@@ -73,18 +73,10 @@
     {
       "type": "interrupt",
       "direction": "output",
-      "protocol": "generic",
+      "protocol": "level",
       "port": "intr_match_pending_o",
       "width": 1,
-      "description": "Interrupt: an ADC measurement match or measurement completion is pending."
-    },
-    {
-      "type": "interrupt",
-      "direction": "output",
-      "protocol": "generic",
-      "port": "wkup_req_o",
-      "width": 1,
-      "description": "Power-manager wakeup request (e.g. debug-cable detection)."
+      "description": "ADC match or measurement event has occurred (status interrupt)"
     }
   ],
   "parameters": [
@@ -164,34 +156,22 @@
   },
   "dependencies": [
     {
-      "name": "tlul_pkg",
-      "type": "library",
-      "description": "TileLink Ultra-Lite protocol package."
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "rtl"
     },
     {
-      "name": "adc_ctrl_reg_pkg",
-      "type": "library",
-      "description": "Register package for ADC controller."
+      "name": "opentitan-tlul",
+      "type": "ip",
+      "fileset": "rtl"
     },
     {
-      "name": "prim_assert",
-      "type": "library",
-      "description": "Primitive assertion library for OpenTitan."
+      "name": "lowrisc:systems:ast_pkg",
+      "type": "virtual"
     },
     {
-      "name": "prim_reg_we_check",
-      "type": "library",
-      "description": "Primitive module for write enable checking."
-    },
-    {
-      "name": "tlul_adapter_reg",
-      "type": "core",
-      "description": "TileLink-to-register adapter module."
-    },
-    {
-      "name": "tlul_rsp_intg_gen",
-      "type": "core",
-      "description": "TileLink response integrity generation module."
+      "name": "lowrisc:virtual_constants:top_pkg",
+      "type": "virtual"
     }
   ],
   "test": {
@@ -1424,5 +1404,26 @@
         }
       ]
     }
-  ]
+  ],
+  "filesets": {
+    "rtl": {
+      "type": "rtl",
+      "files": [
+        "rtl/adc_ctrl_pkg.sv",
+        "rtl/adc_ctrl_reg_pkg.sv",
+        "rtl/adc_ctrl_reg_top.sv",
+        "rtl/adc_ctrl_fsm.sv",
+        "rtl/adc_ctrl_intr.sv",
+        "rtl/adc_ctrl_core.sv",
+        "rtl/adc_ctrl.sv"
+      ],
+      "depends": [
+        "lowrisc:virtual_constants:top_pkg",
+        "opentitan-prim",
+        "opentitan-tlul",
+        "lowrisc:systems:ast_pkg"
+      ]
+    }
+  },
+  "top_module": "adc_ctrl"
 }
