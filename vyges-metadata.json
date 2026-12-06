@@ -244,5 +244,1185 @@
       ],
       "note": "Wired via the vyges-additions facade vyges_adc_ctrl: presents clk/rst + TL-UL + the two interrupts. The always-on domain is folded onto the core clock, the AST analog front-end is unwired (adc_i grounded), and alerts are terminated locally. adc_ctrl folds intg_err_o/reg2hw/hw2reg internally (they are reg_top<->core signals, not top-level ports) and surfaces integrity faults via alert_tx_o — the prior metadata listed them in error."
     }
-  }
+  },
+  "registers": [
+    {
+      "name": "INTR_STATE",
+      "offset": "0x0",
+      "access": "RO",
+      "description": "Interrupt State Register",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "match_pending",
+          "lsb": 0,
+          "width": 1,
+          "access": "RO",
+          "reset": "0x0",
+          "description": "ADC match or measurement event has occurred"
+        }
+      ]
+    },
+    {
+      "name": "INTR_ENABLE",
+      "offset": "0x4",
+      "access": "RW",
+      "description": "Interrupt Enable Register",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "match_pending",
+          "lsb": 0,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "Enable interrupt when !!INTR_STATE.match_pending is set."
+        }
+      ]
+    },
+    {
+      "name": "INTR_TEST",
+      "offset": "0x8",
+      "access": "WO",
+      "description": "Interrupt Test Register",
+      "width": 32,
+      "reset": "0x0",
+      "hwext": true,
+      "fields": [
+        {
+          "name": "match_pending",
+          "lsb": 0,
+          "width": 1,
+          "access": "WO",
+          "reset": "0x0",
+          "description": "Write 1 to force !!INTR_STATE.match_pending to 1."
+        }
+      ]
+    },
+    {
+      "name": "ALERT_TEST",
+      "offset": "0xc",
+      "access": "MIXED",
+      "description": "Alert Test Register",
+      "width": 32,
+      "reset": "0x80000000",
+      "hwext": true,
+      "fields": [
+        {
+          "name": "fatal_fault",
+          "lsb": 0,
+          "width": 1,
+          "access": "WO",
+          "reset": "0x0",
+          "description": "Write 1 to trigger one alert event of this kind."
+        },
+        {
+          "name": "regwen",
+          "lsb": 31,
+          "width": 1,
+          "access": "RW0C",
+          "reset": "0x1",
+          "description": "Write 0 to disable alert testing until the next reset."
+        }
+      ]
+    },
+    {
+      "name": "ADC_EN_CTL",
+      "offset": "0x10",
+      "access": "RW",
+      "description": "ADC enable control register",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "adc_enable",
+          "lsb": 0,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "1'b0: to power down ADC and ADC_CTRL FSM will enter the reset state; 1'b1: to power up ADC and ADC_CTRL FSM will start"
+        },
+        {
+          "name": "oneshot_mode",
+          "lsb": 1,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "Oneshot mode does not care about the filter value. 1'b0: disable; 1'b1: enable"
+        }
+      ]
+    },
+    {
+      "name": "ADC_PD_CTL",
+      "offset": "0x14",
+      "access": "RW",
+      "description": "ADC PowerDown(PD) control register",
+      "width": 32,
+      "reset": "0x64070",
+      "fields": [
+        {
+          "name": "lp_mode",
+          "lsb": 0,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "1'b0: adc_pd is disabled, use adc_sample_ctl. 1'b1: adc_pd is enabled, use both adc_lp_sample_ctl & adc_sample_ctl"
+        },
+        {
+          "name": "pwrup_time",
+          "lsb": 4,
+          "width": 4,
+          "access": "RW",
+          "reset": "0x7",
+          "description": "ADC power up time, measured in always on clock cycles. After power up time is reached, the ADC controller needs one additional cycle before an ADC channel is selected for access."
+        },
+        {
+          "name": "wakeup_time",
+          "lsb": 8,
+          "width": 24,
+          "access": "RW",
+          "reset": "0x640",
+          "description": "How often FSM wakes up from ADC PD mode to take a sample, measured in always on clock cycles."
+        }
+      ]
+    },
+    {
+      "name": "ADC_LP_SAMPLE_CTL",
+      "offset": "0x18",
+      "access": "RW",
+      "description": "ADC Low-Power(LP) sample control register",
+      "width": 32,
+      "reset": "0x4",
+      "fields": [
+        {
+          "name": "lp_sample_cnt",
+          "lsb": 0,
+          "width": 8,
+          "access": "RW",
+          "reset": "0x4",
+          "description": "The number of samples in low-power mode when the low-power mode is enabled. After the programmed number is met, ADC won't be powered down any more. This value must be 1 or larger."
+        }
+      ]
+    },
+    {
+      "name": "ADC_SAMPLE_CTL",
+      "offset": "0x1c",
+      "access": "RW",
+      "description": "ADC sample control register",
+      "width": 32,
+      "reset": "0x9b",
+      "fields": [
+        {
+          "name": "np_sample_cnt",
+          "lsb": 0,
+          "width": 16,
+          "access": "RW",
+          "reset": "0x9b",
+          "description": "The number of samples in normal-power mode to meet the debounce spec. Used after the low-power mode condition is met or in the normal power mode. This value must be 1 or larger."
+        }
+      ]
+    },
+    {
+      "name": "ADC_FSM_RST",
+      "offset": "0x20",
+      "access": "RW",
+      "description": "ADC FSM reset control",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "rst_en",
+          "lsb": 0,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "1'b0: Normal functional mode. 1'b1: SW to reset all the FSMs and timers"
+        }
+      ]
+    },
+    {
+      "name": "ADC_CHN0_FILTER_CTL_0",
+      "offset": "0x24",
+      "access": "RW",
+      "description": "ADC channel0 filter range",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "min_v_0",
+          "lsb": 2,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "10-bit for chn0 filter min value"
+        },
+        {
+          "name": "cond_0",
+          "lsb": 12,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "1-bit for the condition; 1'b0 means min<=ADC<=max, 1'b1 means ADC>max or ADC<min"
+        },
+        {
+          "name": "max_v_0",
+          "lsb": 18,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "10-bit for chn0 filter max value"
+        },
+        {
+          "name": "EN_0",
+          "lsb": 31,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "Enable for filter"
+        }
+      ]
+    },
+    {
+      "name": "ADC_CHN0_FILTER_CTL_1",
+      "offset": "0x28",
+      "access": "RW",
+      "description": "ADC channel0 filter range",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "min_v_1",
+          "lsb": 2,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL1"
+        },
+        {
+          "name": "cond_1",
+          "lsb": 12,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL1"
+        },
+        {
+          "name": "max_v_1",
+          "lsb": 18,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL1"
+        },
+        {
+          "name": "EN_1",
+          "lsb": 31,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL1"
+        }
+      ]
+    },
+    {
+      "name": "ADC_CHN0_FILTER_CTL_2",
+      "offset": "0x2c",
+      "access": "RW",
+      "description": "ADC channel0 filter range",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "min_v_2",
+          "lsb": 2,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL2"
+        },
+        {
+          "name": "cond_2",
+          "lsb": 12,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL2"
+        },
+        {
+          "name": "max_v_2",
+          "lsb": 18,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL2"
+        },
+        {
+          "name": "EN_2",
+          "lsb": 31,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL2"
+        }
+      ]
+    },
+    {
+      "name": "ADC_CHN0_FILTER_CTL_3",
+      "offset": "0x30",
+      "access": "RW",
+      "description": "ADC channel0 filter range",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "min_v_3",
+          "lsb": 2,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL3"
+        },
+        {
+          "name": "cond_3",
+          "lsb": 12,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL3"
+        },
+        {
+          "name": "max_v_3",
+          "lsb": 18,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL3"
+        },
+        {
+          "name": "EN_3",
+          "lsb": 31,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL3"
+        }
+      ]
+    },
+    {
+      "name": "ADC_CHN0_FILTER_CTL_4",
+      "offset": "0x34",
+      "access": "RW",
+      "description": "ADC channel0 filter range",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "min_v_4",
+          "lsb": 2,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL4"
+        },
+        {
+          "name": "cond_4",
+          "lsb": 12,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL4"
+        },
+        {
+          "name": "max_v_4",
+          "lsb": 18,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL4"
+        },
+        {
+          "name": "EN_4",
+          "lsb": 31,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL4"
+        }
+      ]
+    },
+    {
+      "name": "ADC_CHN0_FILTER_CTL_5",
+      "offset": "0x38",
+      "access": "RW",
+      "description": "ADC channel0 filter range",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "min_v_5",
+          "lsb": 2,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL5"
+        },
+        {
+          "name": "cond_5",
+          "lsb": 12,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL5"
+        },
+        {
+          "name": "max_v_5",
+          "lsb": 18,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL5"
+        },
+        {
+          "name": "EN_5",
+          "lsb": 31,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL5"
+        }
+      ]
+    },
+    {
+      "name": "ADC_CHN0_FILTER_CTL_6",
+      "offset": "0x3c",
+      "access": "RW",
+      "description": "ADC channel0 filter range",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "min_v_6",
+          "lsb": 2,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL6"
+        },
+        {
+          "name": "cond_6",
+          "lsb": 12,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL6"
+        },
+        {
+          "name": "max_v_6",
+          "lsb": 18,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL6"
+        },
+        {
+          "name": "EN_6",
+          "lsb": 31,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL6"
+        }
+      ]
+    },
+    {
+      "name": "ADC_CHN0_FILTER_CTL_7",
+      "offset": "0x40",
+      "access": "RW",
+      "description": "ADC channel0 filter range",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "min_v_7",
+          "lsb": 2,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL7"
+        },
+        {
+          "name": "cond_7",
+          "lsb": 12,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL7"
+        },
+        {
+          "name": "max_v_7",
+          "lsb": 18,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL7"
+        },
+        {
+          "name": "EN_7",
+          "lsb": 31,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL7"
+        }
+      ]
+    },
+    {
+      "name": "ADC_CHN1_FILTER_CTL_0",
+      "offset": "0x44",
+      "access": "RW",
+      "description": "ADC channel1 filter range",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "min_v_0",
+          "lsb": 2,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "10-bit for chn0 filter min value"
+        },
+        {
+          "name": "cond_0",
+          "lsb": 12,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "1-bit for the condition; 1'b0 means min<=ADC<=max, 1'b1 means ADC>max or ADC<min"
+        },
+        {
+          "name": "max_v_0",
+          "lsb": 18,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "10-bit for chn0 filter max value"
+        },
+        {
+          "name": "EN_0",
+          "lsb": 31,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "Enable for filter"
+        }
+      ]
+    },
+    {
+      "name": "ADC_CHN1_FILTER_CTL_1",
+      "offset": "0x48",
+      "access": "RW",
+      "description": "ADC channel1 filter range",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "min_v_1",
+          "lsb": 2,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL1"
+        },
+        {
+          "name": "cond_1",
+          "lsb": 12,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL1"
+        },
+        {
+          "name": "max_v_1",
+          "lsb": 18,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL1"
+        },
+        {
+          "name": "EN_1",
+          "lsb": 31,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL1"
+        }
+      ]
+    },
+    {
+      "name": "ADC_CHN1_FILTER_CTL_2",
+      "offset": "0x4c",
+      "access": "RW",
+      "description": "ADC channel1 filter range",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "min_v_2",
+          "lsb": 2,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL2"
+        },
+        {
+          "name": "cond_2",
+          "lsb": 12,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL2"
+        },
+        {
+          "name": "max_v_2",
+          "lsb": 18,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL2"
+        },
+        {
+          "name": "EN_2",
+          "lsb": 31,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL2"
+        }
+      ]
+    },
+    {
+      "name": "ADC_CHN1_FILTER_CTL_3",
+      "offset": "0x50",
+      "access": "RW",
+      "description": "ADC channel1 filter range",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "min_v_3",
+          "lsb": 2,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL3"
+        },
+        {
+          "name": "cond_3",
+          "lsb": 12,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL3"
+        },
+        {
+          "name": "max_v_3",
+          "lsb": 18,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL3"
+        },
+        {
+          "name": "EN_3",
+          "lsb": 31,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL3"
+        }
+      ]
+    },
+    {
+      "name": "ADC_CHN1_FILTER_CTL_4",
+      "offset": "0x54",
+      "access": "RW",
+      "description": "ADC channel1 filter range",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "min_v_4",
+          "lsb": 2,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL4"
+        },
+        {
+          "name": "cond_4",
+          "lsb": 12,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL4"
+        },
+        {
+          "name": "max_v_4",
+          "lsb": 18,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL4"
+        },
+        {
+          "name": "EN_4",
+          "lsb": 31,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL4"
+        }
+      ]
+    },
+    {
+      "name": "ADC_CHN1_FILTER_CTL_5",
+      "offset": "0x58",
+      "access": "RW",
+      "description": "ADC channel1 filter range",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "min_v_5",
+          "lsb": 2,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL5"
+        },
+        {
+          "name": "cond_5",
+          "lsb": 12,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL5"
+        },
+        {
+          "name": "max_v_5",
+          "lsb": 18,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL5"
+        },
+        {
+          "name": "EN_5",
+          "lsb": 31,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL5"
+        }
+      ]
+    },
+    {
+      "name": "ADC_CHN1_FILTER_CTL_6",
+      "offset": "0x5c",
+      "access": "RW",
+      "description": "ADC channel1 filter range",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "min_v_6",
+          "lsb": 2,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL6"
+        },
+        {
+          "name": "cond_6",
+          "lsb": 12,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL6"
+        },
+        {
+          "name": "max_v_6",
+          "lsb": 18,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL6"
+        },
+        {
+          "name": "EN_6",
+          "lsb": 31,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL6"
+        }
+      ]
+    },
+    {
+      "name": "ADC_CHN1_FILTER_CTL_7",
+      "offset": "0x60",
+      "access": "RW",
+      "description": "ADC channel1 filter range",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "min_v_7",
+          "lsb": 2,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL7"
+        },
+        {
+          "name": "cond_7",
+          "lsb": 12,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL7"
+        },
+        {
+          "name": "max_v_7",
+          "lsb": 18,
+          "width": 10,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL7"
+        },
+        {
+          "name": "EN_7",
+          "lsb": 31,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "For ADC_CTRL7"
+        }
+      ]
+    },
+    {
+      "name": "ADC_CHN_VAL_0",
+      "offset": "0x64",
+      "access": "RO",
+      "description": "ADC value sampled on channel",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "adc_chn_value_ext_0",
+          "lsb": 0,
+          "width": 2,
+          "access": "RO",
+          "reset": "0x0",
+          "description": "2-bit extension; RO 0"
+        },
+        {
+          "name": "adc_chn_value_0",
+          "lsb": 2,
+          "width": 10,
+          "access": "RO",
+          "reset": "0x0",
+          "description": "Latest ADC value sampled on channel. each step is 2.148mV"
+        },
+        {
+          "name": "adc_chn_value_intr_ext_0",
+          "lsb": 16,
+          "width": 2,
+          "access": "RO",
+          "reset": "0x0",
+          "description": "2-bit extension; RO 0"
+        },
+        {
+          "name": "adc_chn_value_intr_0",
+          "lsb": 18,
+          "width": 10,
+          "access": "RO",
+          "reset": "0x0",
+          "description": "ADC value sampled on channel when the interrupt is raised(debug cable is attached or disconnected), each step is 2.148mV"
+        }
+      ]
+    },
+    {
+      "name": "ADC_CHN_VAL_1",
+      "offset": "0x68",
+      "access": "RO",
+      "description": "ADC value sampled on channel",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "adc_chn_value_ext_1",
+          "lsb": 0,
+          "width": 2,
+          "access": "RO",
+          "reset": "0x0",
+          "description": "For ADC_CTRL1"
+        },
+        {
+          "name": "adc_chn_value_1",
+          "lsb": 2,
+          "width": 10,
+          "access": "RO",
+          "reset": "0x0",
+          "description": "For ADC_CTRL1"
+        },
+        {
+          "name": "adc_chn_value_intr_ext_1",
+          "lsb": 16,
+          "width": 2,
+          "access": "RO",
+          "reset": "0x0",
+          "description": "For ADC_CTRL1"
+        },
+        {
+          "name": "adc_chn_value_intr_1",
+          "lsb": 18,
+          "width": 10,
+          "access": "RO",
+          "reset": "0x0",
+          "description": "For ADC_CTRL1"
+        }
+      ]
+    },
+    {
+      "name": "ADC_WAKEUP_CTL",
+      "offset": "0x6c",
+      "access": "RW",
+      "description": "Enable filter matches as wakeups",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "MATCH_EN",
+          "lsb": 0,
+          "width": 8,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "Filter wakeup source."
+        },
+        {
+          "name": "TRANS_EN",
+          "lsb": 8,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "Wakeup due to FSM transition from low power sampling mode to normal sampling mode."
+        }
+      ]
+    },
+    {
+      "name": "FILTER_STATUS",
+      "offset": "0x70",
+      "access": "RW1C",
+      "description": "Adc filter match status",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "MATCH",
+          "lsb": 0,
+          "width": 8,
+          "access": "RW1C",
+          "reset": "0x0",
+          "description": "0: filter condition is not met; 1: filter condition is met"
+        },
+        {
+          "name": "TRANS",
+          "lsb": 8,
+          "width": 1,
+          "access": "RW1C",
+          "reset": "0x0",
+          "description": "0: transition did not occur; 1: transition occurred"
+        }
+      ]
+    },
+    {
+      "name": "ADC_INTR_CTL",
+      "offset": "0x74",
+      "access": "RW",
+      "description": "Interrupt enable controls.",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "MATCH_EN",
+          "lsb": 0,
+          "width": 8,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "Filter interrupt source."
+        },
+        {
+          "name": "TRANS_EN",
+          "lsb": 8,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "Interrupt due to FSM transition from low power sampling mode to normal sampling mode. This is mainly intended for debug."
+        },
+        {
+          "name": "ONESHOT_EN",
+          "lsb": 9,
+          "width": 1,
+          "access": "RW",
+          "reset": "0x0",
+          "description": "Interrupt due to oneshot sampling."
+        }
+      ]
+    },
+    {
+      "name": "ADC_INTR_STATUS",
+      "offset": "0x78",
+      "access": "RW1C",
+      "description": "Debug cable internal status",
+      "width": 32,
+      "reset": "0x0",
+      "fields": [
+        {
+          "name": "MATCH",
+          "lsb": 0,
+          "width": 8,
+          "access": "RW1C",
+          "reset": "0x0",
+          "description": "0: filter condition is not met; 1: filter condition is met"
+        },
+        {
+          "name": "TRANS",
+          "lsb": 8,
+          "width": 1,
+          "access": "RW1C",
+          "reset": "0x0",
+          "description": "0: transition did not occur; 1: transition occurred"
+        },
+        {
+          "name": "ONESHOT",
+          "lsb": 9,
+          "width": 1,
+          "access": "RW1C",
+          "reset": "0x0",
+          "description": "0: oneshot sample is not done ; 1: oneshot sample is done"
+        }
+      ]
+    },
+    {
+      "name": "ADC_FSM_STATE",
+      "offset": "0x7c",
+      "access": "RO",
+      "description": "State of the internal state machine",
+      "width": 32,
+      "reset": "0x0",
+      "hwext": true,
+      "fields": [
+        {
+          "name": "state",
+          "lsb": 0,
+          "width": 5,
+          "access": "RO",
+          "reset": "0x0",
+          "description": "Current FSM state (for debug purposes)",
+          "enum": [
+            {
+              "name": "PWRDN",
+              "value": "0x0",
+              "description": "in the power down state"
+            },
+            {
+              "name": "PWRUP",
+              "value": "0x1",
+              "description": "being powered up"
+            },
+            {
+              "name": "ONEST_0",
+              "value": "0x2",
+              "description": "in oneshot mode; sample channel0 value"
+            },
+            {
+              "name": "ONEST_021",
+              "value": "0x3",
+              "description": "in oneshot mode; transition from chn0 to chn1"
+            },
+            {
+              "name": "ONEST_1",
+              "value": "0x4",
+              "description": "in oneshot mode; sample channel1 value"
+            },
+            {
+              "name": "ONEST_DONE",
+              "value": "0x5",
+              "description": "one shot done"
+            },
+            {
+              "name": "LP_0",
+              "value": "0x6",
+              "description": "in low-power mode, sample channel0 value"
+            },
+            {
+              "name": "LP_021",
+              "value": "0x7",
+              "description": "in low-power mode, transition from chn0 to chn1"
+            },
+            {
+              "name": "LP_1",
+              "value": "0x8",
+              "description": "in low-power mode, sample channel1 value"
+            },
+            {
+              "name": "LP_EVAL",
+              "value": "0x9",
+              "description": "in low-power mode, evaluate if there is a match"
+            },
+            {
+              "name": "LP_SLP",
+              "value": "0xa",
+              "description": "in low-power mode, go to sleep"
+            },
+            {
+              "name": "LP_PWRUP",
+              "value": "0xb",
+              "description": "in low-power mode, being powered up"
+            },
+            {
+              "name": "NP_0",
+              "value": "0xc",
+              "description": "in normal-power mode, sample channel0 value"
+            },
+            {
+              "name": "NP_021",
+              "value": "0xd",
+              "description": "in normal-power mode, transition from chn0 to chn1"
+            },
+            {
+              "name": "NP_1",
+              "value": "0xe",
+              "description": "in normal-power mode, sample channel1 value"
+            },
+            {
+              "name": "NP_EVAL",
+              "value": "0xf",
+              "description": "in normal-power mode, detection is done"
+            },
+            {
+              "name": "NP_DONE",
+              "value": "0x10",
+              "description": "normal-power detection done"
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }
